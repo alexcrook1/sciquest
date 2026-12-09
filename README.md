@@ -1,6 +1,6 @@
 # SciQuest
 
-A mobile-first science quiz game for AQA GCSE Combined Science (8464). Pupils pick a famous scientist as their name, answer multiple-choice questions, earn points and streaks, and you receive a weekly report every Friday at 2pm Cyprus time.
+A mobile-first science quiz game for AQA GCSE Combined Science (8464). Pupils pick a famous scientist as their name, answer multiple-choice questions, earn points and streaks, and you receive a weekly report every Monday at 8am Cyprus time.
 
 ## One-off setup (about 20 minutes)
 
@@ -12,14 +12,14 @@ A mobile-first science quiz game for AQA GCSE Combined Science (8464). Pupils pi
    - `CRON_SECRET`: any long random string
    - `RESEND_API_KEY`: from resend.com (free). Create an account using the email address you want reports sent to.
    - `REPORT_EMAIL`: that same email address
-5. **Friday timer**: nothing to set up. The GitHub workflow in this repo calls the site's `/api/cron-report` address (edit the address in `.github/workflows/weekly-report.yml` if your site address changes).
+5. **Monday timer**: nothing to set up. The GitHub workflow in this repo calls the site's `/api/cron-report` address (edit the address in `.github/workflows/weekly-report.yml` if your site address changes).
 6. Open `https://YOUR-SITE/admin`, close any topics not yet taught, and press **Email me a test**.
 7. Give pupils the main link, `https://YOUR-SITE/`.
 
 ## Day to day
 
 - `/admin` lets you open and close topics, see who has joined, type a real pupil name beside each scientist (only you see it, and it appears in your report), and reset a scientist if a pupil loses their phone.
-- Reports come automatically each Friday after 2pm Cyprus time. The week runs Friday 2pm to Friday 2pm.
+- Reports come automatically each Monday after 8am Cyprus time. The week runs Monday 8am to the following Monday 8am.
 
 ## Scoring
 

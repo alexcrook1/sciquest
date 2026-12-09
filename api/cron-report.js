@@ -1,5 +1,5 @@
 // Called by GitHub Actions (twice, to cover summer/winter time) and by a Vercel cron.
-// It only sends once per week, and only after Friday 14:00 Cyprus time.
+// It only sends once per week, and only after Monday 08:00 Cyprus time.
 import crypto from 'node:crypto';
 import { db } from '../lib/db.js';
 import { weekId, shiftWeek, localDate, daysBetween } from '../lib/week.js';

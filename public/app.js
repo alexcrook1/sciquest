@@ -187,7 +187,7 @@ async function renderBoard() {
     const rows = (arr, f) => arr.length ? arr.map((r, i) => `<div class="row ${r.id === me.id ? 'me' : ''}"><span class="pos">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="e">${r.emoji}</span><span class="n">${esc(r.name)}</span><span class="v">${f(r)}</span></div>`).join('') : '<div class="note" style="margin-top:4px">Nobody yet. Be the first!</div>';
     const acc = me.week.answered ? Math.round((100 * me.week.correct) / me.week.answered) : 0;
     app.innerHTML = topHtml() + `
-      <div class="panel"><h2>🏆 Top scorers this week</h2><div class="sub">Resets Friday 2pm${b.myRank ? ` · You’re #${b.myRank} of ${b.players}` : ''}</div>${rows(b.top, (r) => r.points + ' pts')}</div>
+      <div class="panel"><h2>🏆 Top scorers this week</h2><div class="sub">Resets Monday 8am${b.myRank ? ` · You’re #${b.myRank} of ${b.players}` : ''}</div>${rows(b.top, (r) => r.points + ' pts')}</div>
       <div class="panel"><h2>📈 Most improved so far</h2><div class="sub">Most extra correct answers compared with last week</div>${rows(b.improved, (r) => '+' + r.improvement)}</div>
       <div class="panel"><h2>📊 Your week</h2><div class="sub">&nbsp;</div>
         <div class="row"><span class="n">Questions answered</span><span class="v">${me.week.answered}</span></div>

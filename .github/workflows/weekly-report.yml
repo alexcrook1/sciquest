@@ -1,11 +1,11 @@
 name: Weekly SciQuest report
 on:
   schedule:
-    # Friday 14:00 in Cyprus is 12:00 UTC in winter and 11:00 UTC in summer.
-    # Both are scheduled; the app sends only once, and only after 14:00 Cyprus time.
-    - cron: '5 11 * * 5'
-    - cron: '5 12 * * 5'
-    - cron: '35 12 * * 5'
+    # Monday 08:00 in Cyprus is 06:00 UTC in winter and 05:00 UTC in summer.
+    # Both are scheduled; the app sends only once, and only after 08:00 Cyprus time.
+    - cron: '5 5 * * 1'
+    - cron: '5 6 * * 1'
+    - cron: '35 6 * * 1'
   workflow_dispatch:
 jobs:
   report:

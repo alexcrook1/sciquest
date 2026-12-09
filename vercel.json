@@ -1,4 +1,4 @@
 {
   "cleanUrls": true,
-  "crons": [{ "path": "/api/cron-report", "schedule": "0 12 * * 5" }]
+  "crons": [{ "path": "/api/cron-report", "schedule": "0 6 * * 1" }]
 }

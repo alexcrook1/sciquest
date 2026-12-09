@@ -28,19 +28,19 @@ await ok('34 scientists', () => assert.equal(SCIENTISTS.length, 34));
 
 // ---- week boundaries (Cyprus time, winter and summer)
 const at = (iso) => Date.parse(iso);
-await ok('week rolls over Friday 14:00 Cyprus (winter, UTC+2)', () => {
-  assert.equal(weekId(at('2026-12-11T11:59:00Z')), '2026-12-04');
-  assert.equal(weekId(at('2026-12-11T12:00:00Z')), '2026-12-11');
-  assert.equal(weekId(at('2026-12-09T10:00:00Z')), '2026-12-04');
+await ok('week rolls over Monday 08:00 Cyprus (winter, UTC+2)', () => {
+  assert.equal(weekId(at('2026-12-14T05:59:00Z')), '2026-12-07');
+  assert.equal(weekId(at('2026-12-14T06:00:00Z')), '2026-12-14');
+  assert.equal(weekId(at('2026-12-09T10:00:00Z')), '2026-12-07');
 });
-await ok('week rolls over Friday 14:00 Cyprus (summer, UTC+3)', () => {
-  assert.equal(weekId(at('2026-07-10T10:59:00Z')), '2026-07-03');
-  assert.equal(weekId(at('2026-07-10T11:00:00Z')), '2026-07-10');
+await ok('week rolls over Monday 08:00 Cyprus (summer, UTC+3)', () => {
+  assert.equal(weekId(at('2026-07-13T04:59:00Z')), '2026-07-06');
+  assert.equal(weekId(at('2026-07-13T05:00:00Z')), '2026-07-13');
 });
-await ok('week id is stable through the weekend and Thursday', () => {
-  assert.equal(weekId(at('2026-12-12T09:00:00Z')), '2026-12-11');
-  assert.equal(weekId(at('2026-12-17T20:00:00Z')), '2026-12-11');
-  assert.equal(shiftWeek('2026-12-11', -1), '2026-12-04');
+await ok('week id is stable from Monday morning to the next Monday', () => {
+  assert.equal(weekId(at('2026-12-11T12:00:00Z')), '2026-12-07'); // Friday 2pm: no change now
+  assert.equal(weekId(at('2026-12-13T20:00:00Z')), '2026-12-07'); // Sunday night
+  assert.equal(shiftWeek('2026-12-14', -1), '2026-12-07');
 });
 
 // ---- API flow through the real handlers
