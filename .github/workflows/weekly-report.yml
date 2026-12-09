@@ -12,7 +12,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Ask the app to send the report
-        run: |
-          curl --fail --silent --show-error \
-            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
-            "${{ secrets.APP_URL }}/api/cron-report"
+        run: curl --fail --silent --show-error "https://sciquest-wine.vercel.app/api/cron-report"

@@ -144,6 +144,7 @@ await ok('weekly report builds and the cron only sends once, after rollover', as
   const cron = (await import('./api/cron-report.js')).default;
   const run = async (auth) => { const res = { headers: {}, setHeader() {}, end(b) { this.body = b; } }; await cron({ headers: { authorization: auth } }, res); return { status: res.statusCode, body: JSON.parse(res.body) }; };
   assert.equal((await run('Bearer wrong')).status, 401);
+  assert.ok((await run('')).status !== 401); // GitHub timer sends no bearer
   const out = await run('Bearer secret'); // no email keys in test -> not sent, but must not crash
   assert.ok(out.body.skipped || out.body.sent === false);
 });

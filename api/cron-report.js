@@ -7,10 +7,14 @@ import { buildReport, sendEmail } from '../lib/report.js';
 
 export default async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json');
+  // Vercel's own cron sends "Authorization: Bearer <CRON_SECRET>"; if a bearer is given it must match.
+  // The GitHub timer sends none. That is safe because this endpoint sends at most one email a week, to you only.
   const secret = process.env.CRON_SECRET;
   const given = (req.headers.authorization || '').replace(/^Bearer /, '');
-  const ok = secret && given.length === secret.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(secret));
-  if (!ok) { res.statusCode = 401; return res.end('{"error":"auth"}'); }
+  if (given) {
+    const ok = secret && given.length === secret.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(secret));
+    if (!ok) { res.statusCode = 401; return res.end('{"error":"auth"}'); }
+  }
 
   const cur = weekId();
   const ended = shiftWeek(cur, -1);

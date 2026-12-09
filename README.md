@@ -12,9 +12,7 @@ A mobile-first science quiz game for AQA GCSE Combined Science (8464). Pupils pi
    - `CRON_SECRET`: any long random string
    - `RESEND_API_KEY`: from resend.com (free). Create an account using the email address you want reports sent to.
    - `REPORT_EMAIL`: that same email address
-5. **Friday timer**: in the GitHub repository open Settings → Secrets and variables → Actions and add:
-   - `CRON_SECRET`: the same value as in Vercel
-   - `APP_URL`: your site address, e.g. `https://sciquest-yourname.vercel.app` (no trailing slash)
+5. **Friday timer**: nothing to set up. The GitHub workflow in this repo calls the site's `/api/cron-report` address (edit the address in `.github/workflows/weekly-report.yml` if your site address changes).
 6. Open `https://YOUR-SITE/admin`, close any topics not yet taught, and press **Email me a test**.
 7. Give pupils the main link, `https://YOUR-SITE/`.
 
