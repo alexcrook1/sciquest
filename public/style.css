@@ -113,3 +113,6 @@ button { font: inherit; cursor: pointer; }
 @keyframes floatUp { from { opacity: 1; transform: translate(-50%, 0) scale(.7); } 25% { transform: translate(-50%, -20px) scale(1.15); } to { opacity: 0; transform: translate(-50%, -110px) scale(1); } }
 @keyframes drop { 0% { transform: translate(-50%, -80px); } 12%, 85% { transform: translate(-50%, 0); } 100% { transform: translate(-50%, -90px); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.privacy { text-align: center; margin: 0 0 100px; font-size: 13px; font-weight: 800; }
+.privacy a { color: #ffffffb3; }

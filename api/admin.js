@@ -6,6 +6,7 @@ import { SCIENTISTS } from '../lib/scientists.js';
 import { weekId, shiftWeek } from '../lib/week.js';
 import { allWeek } from '../lib/game.js';
 import { buildReport, sendEmail } from '../lib/report.js';
+import { retainUntil } from '../lib/retention.js';
 
 const same = (a, b) => {
   const x = Buffer.from(String(a)), y = Buffer.from(String(b));
@@ -27,7 +28,7 @@ export default route(async ({ body }) => {
       return {
         topics: TOPICS.map((t) => ({ ...t, count: counts[t.code] || 0, open: !closed.has(t.code) })),
         pupils: SCIENTISTS.filter((s) => byId[s.id]).map((s) => ({ ...s, ...byId[s.id] })),
-        total: QUESTIONS.length, persistent: db.persistent,
+        total: QUESTIONS.length, persistent: db.persistent, retainUntil: await retainUntil(),
         emailReady: !!(process.env.RESEND_API_KEY && process.env.REPORT_EMAIL),
       };
     }

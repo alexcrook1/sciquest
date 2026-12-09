@@ -65,7 +65,7 @@ async function load() {
     $('#login').hidden = true; $('#dash').hidden = false;
     $('#status').innerHTML = (s.persistent ? '' : '<div class="msg" style="background:#fee2e2">⚠️ Database not connected: data will be lost. Add Upstash Redis in Vercel Storage.</div>') +
       (s.emailReady ? '' : '<div class="msg" style="background:#fef3c7">✉️ Email not set up yet (RESEND_API_KEY / REPORT_EMAIL missing in Vercel).</div>') +
-      `<small>${s.total} questions in the bank.</small>`;
+      `<small>${s.total} questions in the bank. All pupil data is deleted automatically on ${new Date(s.retainUntil + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}.</small>`;
     const cls = { Biology: 'bio', Chemistry: 'chem', Physics: 'phys' };
     let html = '';
     for (const sub of ['Biology', 'Chemistry', 'Physics']) {

@@ -21,6 +21,13 @@ A mobile-first science quiz game for AQA GCSE Combined Science (8464). Pupils pi
 - `/admin` lets you open and close topics, see who has joined, type a real pupil name beside each scientist (only you see it, and it appears in your report), and reset a scientist if a pupil loses their phone.
 - Reports come automatically each Monday after 8am Cyprus time. The week runs Monday 8am to the following Monday 8am.
 
+## Privacy and data
+
+- Only a scientist name, a random device code, answers, scores and times are stored. No real names, emails, cookies for tracking or analytics.
+- All pupil data is deleted automatically every 4 July (daily cleanup in `api/cron-cleanup.js`). Topic open/closed settings are kept. The date is shown in `/admin`.
+- Pupils can read the privacy notice at `/privacy` (edit `public/privacy.html`). Have your school's data protection lead approve the wording.
+- Keep the Upstash database's **primary region** in the UK/EU, and set Vercel's function region to London (Settings → Functions).
+
 ## Scoring
 
 - Correct answer: 10 points. Streak bonus: +2 per consecutive correct answer (capped at +20).

@@ -156,5 +156,21 @@ await ok('admin release frees the scientist and wipes the pupil', async () => {
   assert.equal(list.taken, false);
 });
 
+await ok('yearly deletion: nothing happens before 4 July, then all pupil data is wiped', async () => {
+  const { db } = await import('./lib/db.js');
+  const { wipeIfDue, retainUntil } = await import('./lib/retention.js');
+  assert.equal(await retainUntil(), '2027-07-04');
+  assert.equal((await wipeIfDue()).wiped, false);
+  const keep = await newPupil('carl-sagan');
+  assert.equal((await call('me', keep)).status, 200);
+  await call('admin', { password: 'pw', action: 'setTopic', code: 'P1', open: false }); // a setting that must survive
+  await db.set('retainUntil', '2026-07-04'); // pretend the date has passed
+  const r = await wipeIfDue();
+  assert.equal(r.wiped, true); assert.equal(r.retainUntil, '2027-07-04');
+  assert.equal((await call('me', keep)).status, 401); // pupil data gone
+  assert.ok((await db.smembers('closed')).includes('P1')); // topic settings kept
+  assert.equal(Object.keys(await db.hgetall('claims')).length, 0);
+});
+
 console.log(`\n${passed} checks passed. ${QUESTIONS.length} questions across ${TOPICS.length} topics.`);
 console.log('Today (Cyprus):', localDate(), '| current week id:', weekId());
