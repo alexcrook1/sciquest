@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SciQuest admin</title>
+<style>
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #f4f4fb; color: #1c1f3a; }
+  main { max-width: 760px; margin: auto; padding: 16px; }
+  h1 { font-size: 22px; } h2 { font-size: 17px; margin: 22px 0 8px; }
+  .card { background: #fff; border-radius: 14px; padding: 14px; box-shadow: 0 1px 4px #0001; }
+  input, button { font: inherit; padding: 9px 12px; border-radius: 10px; border: 1px solid #cfd2ea; }
+  button { background: #5a3fd6; color: #fff; border: 0; cursor: pointer; font-weight: 600; }
+  button.sec { background: #e8e8f7; color: #1c1f3a; } button.red { background: #dc2626; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid #eee; }
+  .row:last-child { border: 0; } .grow { flex: 1; min-width: 0; } small { color: #6b6f8d; }
+  .sw { position: relative; width: 48px; height: 28px; flex: none; }
+  .sw input { opacity: 0; width: 100%; height: 100%; margin: 0; position: absolute; cursor: pointer; z-index: 2; }
+  .sw i { position: absolute; inset: 0; background: #cbd0e4; border-radius: 99px; transition: .2s; }
+  .sw i::after { content: ''; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+  .sw input:checked + i { background: #16a34a; } .sw input:checked + i::after { transform: translateX(20px); }
+  .bio { color: #16a34a; } .chem { color: #ea580c; } .phys { color: #0284c7; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  #login { text-align: center; margin-top: 60px; }
+  iframe { width: 100%; height: 520px; border: 1px solid #ddd; border-radius: 10px; background: #fff; }
+  .msg { padding: 8px 12px; background: #e0f2fe; border-radius: 10px; margin: 8px 0; }
+</style>
+</head>
+<body>
+<main>
+  <div id="login" class="card">
+    <h1>🧪 SciQuest admin</h1>
+    <p><input id="pw" type="password" placeholder="Admin password" autocomplete="current-password"> <button id="go">Log in</button></p>
+    <p id="err" style="color:#dc2626"></p>
+  </div>
+  <div id="dash" hidden>
+    <h1>🧪 SciQuest admin <button class="sec" id="out" style="float:right">Log out</button></h1>
+    <div id="status"></div>
+    <h2>Topics <small>(switch off anything not yet taught)</small></h2>
+    <div class="card" id="topics"></div>
+    <h2>Pupils this week</h2>
+    <div class="card" id="pupils"></div>
+    <h2>Weekly report</h2>
+    <div class="card">
+      <p style="margin-top:0">The real report is emailed automatically every Friday at 2pm Cyprus time. You can preview the current week or send yourself a test.</p>
+      <div class="bar"><button id="prev">Preview this week</button><button class="sec" id="test">Email me a test</button></div>
+      <div id="rmsg"></div><iframe id="frame" hidden></iframe>
+    </div>
+  </div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let pw = sessionStorage.getItem('sq_admin') || '';
+async function call(action, extra = {}) {
+  const r = await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw, action, ...extra }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(d.error || 'error'); e.status = r.status; throw e; }
+  return d;
+}
+async function load() {
+  try {
+    const s = await call('state');
+    $('#login').hidden = true; $('#dash').hidden = false;
+    $('#status').innerHTML = (s.persistent ? '' : '<div class="msg" style="background:#fee2e2">⚠️ Database not connected: data will be lost. Add Upstash Redis in Vercel Storage.</div>') +
+      (s.emailReady ? '' : '<div class="msg" style="background:#fef3c7">✉️ Email not set up yet (RESEND_API_KEY / REPORT_EMAIL missing in Vercel).</div>') +
+      `<small>${s.total} questions in the bank.</small>`;
+    const cls = { Biology: 'bio', Chemistry: 'chem', Physics: 'phys' };
+    let html = '';
+    for (const sub of ['Biology', 'Chemistry', 'Physics']) {
+      html += `<div class="row"><b class="grow ${cls[sub]}">${sub}</b><button class="sec" data-sub="${sub}" data-open="1">Open all</button><button class="sec" data-sub="${sub}" data-open="0">Close all</button></div>`;
+      html += s.topics.filter((t) => t.subject === sub).map((t) => `<div class="row"><div class="grow">${esc(t.name)} <small>${t.code} · ${t.count} questions</small></div><label class="sw"><input type="checkbox" data-code="${t.code}" ${t.open ? 'checked' : ''}><i></i></label></div>`).join('');
+    }
+    $('#topics').innerHTML = html;
+    document.querySelectorAll('[data-code]').forEach((el) => el.onchange = async () => { await call('setTopic', { code: el.dataset.code, open: el.checked }); });
+    document.querySelectorAll('[data-sub]').forEach((el) => el.onclick = async () => { await call('setSubject', { subject: el.dataset.sub, open: el.dataset.open === '1' }); load(); });
+    $('#pupils').innerHTML = s.pupils.length ? s.pupils.map((p) => `<div class="row"><span style="font-size:22px">${p.emoji}</span><div class="grow"><b>${esc(p.name)}</b><br><small>${p.points} pts · ${p.correct}/${p.answered} correct this week</small></div><input data-label="${p.id}" value="${esc(p.label)}" placeholder="Pupil name (only you see this)" style="width:170px"><button class="red" data-rel="${p.id}" title="Frees this scientist and wipes their scores">Reset</button></div>`).join('') : '<small>Nobody has joined yet.</small>';
+    document.querySelectorAll('[data-label]').forEach((el) => el.onchange = () => call('label', { id: el.dataset.label, label: el.value }));
+    document.querySelectorAll('[data-rel]').forEach((el) => el.onclick = async () => { if (confirm('Free this scientist and wipe their scores? Their phone will be asked to pick again.')) { await call('release', { id: el.dataset.rel }); load(); } });
+  } catch (e) {
+    $('#dash').hidden = true; $('#login').hidden = false;
+    $('#err').textContent = e.status === 401 ? (pw ? 'Wrong password.' : '') : e.message;
+  }
+}
+$('#go').onclick = () => { pw = $('#pw').value; sessionStorage.setItem('sq_admin', pw); load(); };
+$('#pw').onkeydown = (e) => { if (e.key === 'Enter') $('#go').click(); };
+$('#out').onclick = () => { sessionStorage.removeItem('sq_admin'); pw = ''; location.reload(); };
+$('#prev').onclick = async () => { const r = await call('preview'); const f = $('#frame'); f.hidden = false; f.srcdoc = r.html; $('#rmsg').innerHTML = ''; };
+$('#test').onclick = async () => { const r = await call('sendTest'); $('#rmsg').innerHTML = `<div class="msg">${r.sent ? 'Sent! Check your inbox.' : 'Not sent: ' + esc(r.reason || '')}</div>`; };
+if (pw) load();
+</script>
+</body>
+</html>
