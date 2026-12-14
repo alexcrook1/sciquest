@@ -141,6 +141,9 @@ await ok('weekly report builds and the cron only sends once, after rollover', as
   const { buildReport } = await import('./lib/report.js');
   const r = await buildReport(weekId());
   assert.ok(r.html.includes('Marie Curie')); assert.ok(r.text.includes('TOP SCORERS'));
+  assert.ok(r.html.includes('Most questions attempted')); assert.ok(r.text.includes('MOST QUESTIONS ATTEMPTED'));
+  assert.ok(r.attempted.length > 0);
+  for (let i = 1; i < r.attempted.length; i++) assert.ok(r.attempted[i - 1].answered >= r.attempted[i].answered);
   const cron = (await import('./api/cron-report.js')).default;
   const run = async (auth) => { const res = { headers: {}, setHeader() {}, end(b) { this.body = b; } }; await cron({ headers: { authorization: auth } }, res); return { status: res.statusCode, body: JSON.parse(res.body) }; };
   assert.equal((await run('Bearer wrong')).status, 401);
