@@ -13,8 +13,8 @@
   input, button { font: inherit; padding: 9px 12px; border-radius: 10px; border: 1px solid #cfd2ea; }
   button { background: #5a3fd6; color: #fff; border: 0; cursor: pointer; font-weight: 600; }
   button.sec { background: #e8e8f7; color: #1c1f3a; } button.red { background: #dc2626; }
-  .row { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid #eee; }
-  .row:last-child { border: 0; } .grow { flex: 1; min-width: 0; } small { color: #6b6f8d; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid #eee; }
+  .row:last-child { border: 0; } .grow { flex: 1; min-width: 140px; } small { color: #6b6f8d; }
   .sw { position: relative; width: 48px; height: 28px; flex: none; }
   .sw input { opacity: 0; width: 100%; height: 100%; margin: 0; position: absolute; cursor: pointer; z-index: 2; }
   .sw i { position: absolute; inset: 0; background: #cbd0e4; border-radius: 99px; transition: .2s; }
@@ -24,6 +24,16 @@
   .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
   #login { text-align: center; margin-top: 60px; }
   iframe { width: 100%; height: 520px; border: 1px solid #ddd; border-radius: 10px; background: #fff; }
+  .lb { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-bottom: 1px solid #eee; }
+  .lb:last-child { border: 0; } .rk { width: 26px; text-align: center; font-weight: 700; flex: none; }
+  .pts { text-align: right; flex: none; font-weight: 700; } .pts small { display: block; font-weight: 400; }
+  .meter { height: 9px; background: #e8e8f7; border-radius: 9px; overflow: hidden; margin-top: 4px; }
+  .meter i { display: block; height: 100%; border-radius: 9px; }
+  .days { display: flex; align-items: flex-end; gap: 4px; height: 110px; margin-top: 6px; }
+  .days div { flex: 1; text-align: center; font-size: 10px; color: #6b6f8d; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+  .days b { display: block; background: #5a3fd6; border-radius: 4px 4px 0 0; min-height: 2px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; } .tabs button { padding: 7px 10px; }
+  .tabs button.on { background: #5a3fd6; color: #fff; }
   .msg { padding: 8px 12px; background: #e0f2fe; border-radius: 10px; margin: 8px 0; }
 </style>
 </head>
@@ -37,6 +47,12 @@
   <div id="dash" hidden>
     <h1>🧪 SciQuest admin <button class="sec" id="out" style="float:right">Log out</button></h1>
     <div id="status"></div>
+    <h2>🏆 Leaderboard <small id="upd"></small> <button class="sec" id="refresh" style="float:right;padding:4px 10px">Refresh</button></h2>
+    <div class="card"><div class="tabs"><button class="sec on" data-lb="week">This week</button><button class="sec" data-lb="all">All time</button><button class="sec" data-lb="att">Most attempted</button><button class="sec" data-lb="imp">Most improved</button></div><div id="lb"></div></div>
+    <h2>📊 Question analysis <small id="arec"></small></h2>
+    <div class="card"><b>Accuracy by topic</b> <small>(whole class, since tracking began)</small><div id="topicacc"></div></div>
+    <div class="card" style="margin-top:10px"><b>Trickiest questions</b> <small>(at least 5 attempts)</small><div id="hard"></div></div>
+    <div class="card" style="margin-top:10px"><b>Questions answered per day</b> <small>(last 14 days)</small><div class="days" id="days"></div></div>
     <h2>Topics <small>(switch off anything not yet taught)</small></h2>
     <div class="card" id="topics"></div>
     <h2>Pupils this week</h2>
@@ -63,6 +79,7 @@ async function load() {
   try {
     const s = await call('state');
     $('#login').hidden = true; $('#dash').hidden = false;
+    loadStats();
     $('#status').innerHTML = (s.persistent ? '' : '<div class="msg" style="background:#fee2e2">⚠️ Database not connected: data will be lost. Add Upstash Redis in Vercel Storage.</div>') +
       (s.emailReady ? '' : '<div class="msg" style="background:#fef3c7">✉️ Email not set up yet (RESEND_API_KEY / REPORT_EMAIL missing in Vercel).</div>') +
       `<small>${s.total} questions in the bank. All pupil data is deleted automatically on ${new Date(s.retainUntil + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}.</small>`;
@@ -88,6 +105,36 @@ $('#pw').onkeydown = (e) => { if (e.key === 'Enter') $('#go').click(); };
 $('#out').onclick = () => { sessionStorage.removeItem('sq_admin'); pw = ''; location.reload(); };
 $('#prev').onclick = async () => { const r = await call('preview'); const f = $('#frame'); f.hidden = false; f.srcdoc = r.html; $('#rmsg').innerHTML = ''; };
 $('#test').onclick = async () => { const r = await call('sendTest'); $('#rmsg').innerHTML = `<div class="msg">${r.sent ? 'Sent! Check your inbox.' : 'Not sent: ' + esc(r.reason || '')}</div>`; };
+let lbData = [], lbMode = 'week';
+const pc = (a, b) => (b ? Math.round((100 * a) / b) + '%' : '-');
+function drawLb() {
+  const L = lbData.slice();
+  const cfg = {
+    week: [(a, b) => b.weekPoints - a.weekPoints, (p) => p.weekPoints, (p) => `${p.weekCorrect}/${p.weekAnswered} correct this week`, 'pts'],
+    all: [(a, b) => b.totalPoints - a.totalPoints, (p) => p.totalPoints, (p) => `${p.totalCorrect}/${p.totalAnswered} correct overall · best streak ${p.bestStreak}`, 'pts'],
+    att: [(a, b) => b.weekAnswered - a.weekAnswered, (p) => p.weekAnswered, (p) => `${pc(p.weekCorrect, p.weekAnswered)} correct`, 'answered'],
+    imp: [(a, b) => b.improvement - a.improvement, (p) => (p.improvement > 0 ? '+' : '') + p.improvement, (p) => `${p.weekCorrect} correct vs ${p.weekCorrect - p.improvement} last week`, 'correct'],
+  }[lbMode];
+  L.sort(cfg[0]);
+  $('#lb').innerHTML = L.length ? L.map((p, i) => `<div class="lb"><span class="rk">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><span style="font-size:22px">${p.emoji}</span><div class="grow"><b>${esc(p.name)}</b>${p.label ? ` <small>(${esc(p.label)})</small>` : ''}<br><small>${cfg[2](p)} · 🔥 ${p.streak}</small></div><div class="pts">${cfg[1](p)}<small>${cfg[3]}</small></div></div>`).join('') : '<small>Nobody has joined yet.</small>';
+  document.querySelectorAll('[data-lb]').forEach((b) => b.classList.toggle('on', b.dataset.lb === lbMode));
+}
+document.querySelectorAll('[data-lb]').forEach((b) => b.onclick = () => { lbMode = b.dataset.lb; drawLb(); });
+async function loadStats() {
+  try {
+    const d = await call('stats');
+    lbData = d.leaderboard; drawLb();
+    $('#upd').textContent = 'updated ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    $('#arec').textContent = `${d.attemptsRecorded} answers recorded`;
+    const col = (p) => (p == null ? '#cbd0e4' : p >= 75 ? '#16a34a' : p >= 50 ? '#f59e0b' : '#dc2626');
+    $('#topicacc').innerHTML = d.topics.map((t) => `<div style="margin:8px 0"><span>${esc(t.name)} <small>${t.code} · ${t.attempts} answers</small></span><b style="float:right">${t.pct == null ? '-' : t.pct + '%'}</b><div class="meter"><i style="width:${t.pct || 0}%;background:${col(t.pct)}"></i></div></div>`).join('');
+    $('#hard').innerHTML = d.hardest.length ? d.hardest.map((q) => `<div class="row" style="align-items:flex-start"><b style="color:${col(q.pct)};width:44px;flex:none">${q.pct}%</b><div class="grow">${esc(q.q)}<br><small>✅ ${esc(q.answer)}${q.popularWrong ? `<br>❌ most chosen wrong: ${esc(q.popularWrong.text)} (${q.popularWrong.count})` : ''}<br>${q.topic} · ${q.attempts} attempts</small></div></div>`).join('') : '<br><small>Not enough answers yet: this fills in as pupils play (needs 5 attempts per question).</small>';
+    const mx = Math.max(1, ...d.days.map((x) => x.answered));
+    $('#days').innerHTML = d.days.map((x) => `<div title="${x.date}: ${x.answered} answers, ${x.pupils} pupils"><span>${x.answered || ''}</span><b style="height:${Math.round((100 * x.answered) / mx)}%"></b><span>${x.date.slice(8)}</span></div>`).join('');
+  } catch (e) { /* login handled by load() */ }
+}
+$('#refresh').onclick = () => load();
+setInterval(() => { if (!document.hidden && !$('#dash').hidden) loadStats(); }, 60000);
 if (pw) load();
 </script>
 </body>

@@ -7,6 +7,7 @@ import { weekId, shiftWeek } from '../lib/week.js';
 import { allWeek } from '../lib/game.js';
 import { buildReport, sendEmail } from '../lib/report.js';
 import { retainUntil } from '../lib/retention.js';
+import { buildStats } from '../lib/analytics.js';
 
 const same = (a, b) => {
   const x = Buffer.from(String(a)), y = Buffer.from(String(b));
@@ -32,6 +33,8 @@ export default route(async ({ body }) => {
         emailReady: !!(process.env.RESEND_API_KEY && process.env.REPORT_EMAIL),
       };
     }
+    case 'stats':
+      return await buildStats();
     case 'setTopic': {
       const code = String(body.code);
       if (!TOPICS.some((t) => t.code === code)) return { status: 400, error: 'bad_topic' };

@@ -152,6 +152,16 @@ await ok('weekly report builds and the cron only sends once, after rollover', as
   assert.ok(out.body.skipped || out.body.sent === false);
 });
 
+await ok('admin stats: leaderboard, topic accuracy and hardest questions', async () => {
+  const st = (await call('admin', { password: 'pw', action: 'stats' })).data;
+  assert.ok(st.leaderboard.length > 0 && st.attemptsRecorded > 0);
+  for (let i = 1; i < st.leaderboard.length; i++) assert.ok(st.leaderboard[i - 1].weekPoints >= st.leaderboard[i].weekPoints);
+  assert.equal(st.topics.length, 24); assert.equal(st.days.length, 14);
+  assert.ok(st.days[13].answered > 0);
+  assert.ok(!JSON.stringify(st).includes('"qs"'));
+  assert.equal((await call('admin', { password: 'bad', action: 'stats' })).status, 401);
+});
+
 await ok('admin release frees the scientist and wipes the pupil', async () => {
   await call('admin', { password: 'pw', action: 'release', id: 'marie-curie' });
   assert.equal((await call('me', a)).status, 401);
